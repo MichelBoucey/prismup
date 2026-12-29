@@ -69,7 +69,7 @@ Prism version 0.22.0 is already set as your current Prism compiler.
 
 The versions released without a binary for your platform are marked as such. Prism
 versions prior to `0.40.0` written in Rust are considered legacy and are hidden by default; use
-`--allow-legacy` to include them.
+`--allow-legacy` to include them ([See Prism release 0.40.0 details](https://github.com/sdiehl/prism/releases/tag/v0.40.0)).
 
 ```
 user@box $ prismup --versions-list --allow-legacy
