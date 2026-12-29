@@ -54,6 +54,12 @@ pub fn cli() -> Command {
                 .help("Show list of available Prism versions"),
         )
         .arg(
+            Arg::new("allowlegacy")
+                .action(ArgAction::SetTrue)
+                .long("allow-legacy")
+                .help("Include legacy Prism versions prior to 0.40.0 in the versions list"),
+        )
+        .arg(
             Arg::new("install")
                 .short('i')
                 .long("install-version")
@@ -182,5 +188,20 @@ mod tests {
     #[test]
     fn no_action_is_allowed() {
         assert!(cli().try_get_matches_from(["prismup"]).is_ok());
+    }
+
+    #[test]
+    fn allow_legacy_is_parsed_with_the_versions_list() {
+        let matches = cli()
+            .try_get_matches_from(["prismup", "-l", "--allow-legacy"])
+            .expect("'-l --allow-legacy' is a valid command line");
+        assert!(matches.get_flag("versionslist"));
+        assert!(matches.get_flag("allowlegacy"));
+
+        let matches = cli()
+            .try_get_matches_from(["prismup", "-l"])
+            .expect("'-l' is a valid command line");
+        assert!(matches.get_flag("versionslist"));
+        assert!(!matches.get_flag("allowlegacy"));
     }
 }

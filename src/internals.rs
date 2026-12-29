@@ -3,7 +3,7 @@ use crate::internals::paths::Layout;
 use crate::internals::platform::Platform;
 use crate::internals::versions::{
     expected_sha256_for, get_available_prism_versions, get_prism_installed_versions,
-    get_released_prism_versions, get_versions_list, to_semver,
+    get_released_prism_versions, get_versions_list, latest_installed_version_message, to_semver,
 };
 use crate::types::{NetworkOptions, Release};
 use colored::Colorize;
@@ -65,14 +65,41 @@ impl<'a> PrismUp<'a> {
         get_available_prism_versions(self.releases, self.platform)
     }
 
-    pub fn versions_list(&self) {
+    pub fn versions_list(&self, allow_legacy: bool) {
         get_versions_list(
             &self.released_versions(),
             &self.available_versions(),
             &self.installed_versions().unwrap_or_default(),
             self.current_version().as_ref(),
             self.platform,
+            allow_legacy,
         );
+    }
+
+    pub fn latest_installed_version(&self) -> Option<Version> {
+        self.installed_versions()
+            .and_then(|installed_versions| installed_versions.last().cloned())
+    }
+
+    pub fn check_latest_installed_version(&self) -> Result<(), String> {
+        let latest_available_version = self
+            .available_versions()
+            .last()
+            .cloned()
+            .ok_or_else(|| "No Prism version released yet.".to_string())?;
+        match self.latest_installed_version() {
+            Some(latest_installed_version) => {
+                println!(
+                    "{}",
+                    latest_installed_version_message(
+                        &latest_installed_version,
+                        &latest_available_version
+                    )
+                );
+                Ok(())
+            }
+            None => Err("No Prism compiler installed yet.".to_string()),
+        }
     }
 
     pub async fn upgrade(&self) -> Result<(), String> {
@@ -591,6 +618,31 @@ mod tests {
         )
         .expect_err("Prism 0.22.0 is the current Prism compiler");
         assert!(layout.version_dir(&current).exists());
+        let _ = fs::remove_dir_all(layout.root().parent().expect("a home directory"));
+    }
+
+    #[tokio::test]
+    async fn latest_installed_version_is_the_highest_installed_version() {
+        let layout = temp_layout("latest-installed");
+        let releases = fixture_releases();
+        install_stub(&layout, &Version::new(0, 16, 0));
+        let client = web_client().await.expect("a web client should be built");
+        let platform =
+            Platform::from_uname("Linux", "x86_64").expect("Linux on x86_64 is supported");
+        let offline = NetworkOptions {
+            force_refresh: false,
+            offline: true,
+        };
+        let prismup = PrismUp::new(&client, &layout, &platform, &releases, offline);
+        assert_eq!(
+            prismup.latest_installed_version(),
+            Some(Version::new(0, 16, 0))
+        );
+        install_stub(&layout, &Version::new(0, 22, 0));
+        assert_eq!(
+            prismup.latest_installed_version(),
+            Some(Version::new(0, 22, 0))
+        );
         let _ = fs::remove_dir_all(layout.root().parent().expect("a home directory"));
     }
 

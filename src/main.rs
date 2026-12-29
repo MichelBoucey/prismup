@@ -69,7 +69,7 @@ async fn run() -> Result<(), String> {
     let prismup = PrismUp::new(&web_client, &layout, &platform, &releases, options);
 
     if matches.get_flag("versionslist") {
-        prismup.versions_list();
+        prismup.versions_list(matches.get_flag("allowlegacy"));
         return Ok(());
     }
 
@@ -99,6 +99,8 @@ async fn run() -> Result<(), String> {
         prismup.remove(&to_semver(prism_version)?)?;
         return Ok(());
     }
+
+    prismup.check_latest_installed_version()?;
 
     Ok(())
 }
