@@ -4,9 +4,48 @@ use crate::types::Release;
 use colored::Colorize;
 use regex::Regex;
 use semver::Version;
+use std::cmp::Ordering;
 use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
+
+pub const LEGACY_PRISM_VERSION: Version = Version::new(0, 40, 0);
+
+pub fn is_legacy_prism_version(version: &Version) -> bool {
+    *version < LEGACY_PRISM_VERSION
+}
+
+pub fn latest_installed_version_message(
+    latest_installed: &Version,
+    latest_available: &Version,
+) -> String {
+    match latest_installed.cmp(latest_available) {
+        Ordering::Equal => format!(
+            "The latest installed Prism version {} is the latest available Prism version.",
+            latest_installed.to_string().bold()
+        ),
+        Ordering::Less => format!(
+            "The latest installed Prism version {} is not the latest available Prism version ({}). Run 'prismup --upgrade' to install it.",
+            latest_installed.to_string().bold(),
+            latest_available.to_string().bold()
+        ),
+        Ordering::Greater => format!(
+            "The latest installed Prism version {} is newer than the latest available Prism version ({}).",
+            latest_installed.to_string().bold(),
+            latest_available.to_string().bold()
+        ),
+    }
+}
+
+fn listed_versions(
+    released_versions: &[Version],
+    allow_legacy: bool,
+) -> impl Iterator<Item = &Version> {
+    released_versions
+        .iter()
+        .rev()
+        .filter(move |version| allow_legacy || !is_legacy_prism_version(version))
+}
 
 pub fn get_versions_list(
     released_versions: &[Version],
@@ -14,8 +53,9 @@ pub fn get_versions_list(
     installed_versions: &[Version],
     current_version: Option<&Version>,
     platform: &Platform,
+    allow_legacy: bool,
 ) {
-    for version in released_versions.iter().rev() {
+    for version in listed_versions(released_versions, allow_legacy) {
         let status = match installed_versions.contains(version) {
             true if current_version == Some(version) => {
                 Some("(installed, current)".green().to_string())
@@ -279,6 +319,56 @@ mod tests {
             None
         );
         let _ = fs::remove_dir_all(layout.root().parent().expect("a home directory"));
+    }
+
+    #[test]
+    fn is_legacy_prism_version_uses_the_0_40_0_threshold() {
+        assert!(is_legacy_prism_version(&Version::new(0, 3, 0)));
+        assert!(is_legacy_prism_version(&Version::new(0, 39, 9)));
+        assert!(!is_legacy_prism_version(&Version::new(0, 40, 0)));
+        assert!(!is_legacy_prism_version(&Version::new(0, 41, 0)));
+    }
+
+    #[test]
+    fn listed_versions_hides_legacy_versions_by_default() {
+        let versions = vec![
+            Version::new(0, 39, 9),
+            Version::new(0, 40, 0),
+            Version::new(0, 41, 0),
+        ];
+        assert_eq!(
+            listed_versions(&versions, false)
+                .cloned()
+                .collect::<Vec<Version>>(),
+            vec![Version::new(0, 41, 0), Version::new(0, 40, 0)]
+        );
+        assert_eq!(
+            listed_versions(&versions, true)
+                .cloned()
+                .collect::<Vec<Version>>(),
+            vec![
+                Version::new(0, 41, 0),
+                Version::new(0, 40, 0),
+                Version::new(0, 39, 9)
+            ]
+        );
+    }
+
+    #[test]
+    fn latest_installed_version_message_reports_the_upgrade_status() {
+        let up_to_date =
+            latest_installed_version_message(&Version::new(0, 40, 0), &Version::new(0, 40, 0));
+        assert!(up_to_date.contains("The latest installed Prism version"));
+        assert!(up_to_date.contains("is the latest available Prism version"));
+
+        let outdated =
+            latest_installed_version_message(&Version::new(0, 39, 0), &Version::new(0, 40, 0));
+        assert!(outdated.contains("is not the latest available Prism version"));
+        assert!(outdated.contains("prismup --upgrade"));
+
+        let newer =
+            latest_installed_version_message(&Version::new(0, 41, 0), &Version::new(0, 40, 0));
+        assert!(newer.contains("is newer than the latest available Prism version"));
     }
 
     #[test]

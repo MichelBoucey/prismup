@@ -2,13 +2,15 @@
 
 `PrismUp` is a CLI tool to install and manage versions of [Prism](https://github.com/sdiehl/prism), "an effect-typed functional language that compiles to native code through LLVM".
 
+A lightweight forked version of `PrismUp` is embedded in the `Prism` project since `0.18.0`.
+
 ## 1. OS Platforms
 
 `PrismUp` targets Unix-like OS.
 
 ## 2. Dependencies
 
-`Prism`, as compiler, needs `LLVM/Clang` to run on your system (on `macOS`, `Prism` < 0.17.0 needs also `z3` library to be installed).  `PrismUp` don't install those dependencies but only `Prism`. See [the README of the Prism's project](https://github.com/sdiehl/prism/blob/main/README.md).
+`Prism`, as compiler, needs `LLVM/Clang` to run on your system (on `macOS`, `Prism` < 0.17.0 needs also `z3` library to be installed).  `PrismUp` don't install those dependencies for you but only `Prism`. See [the README of the Prism's project](https://github.com/sdiehl/prism/blob/main/README.md).
 
 ## 3. Installation of PrismUp
 
@@ -43,6 +45,14 @@ Set Prism version 0.22.0 as your current Prism compiler.
 Please add '$HOME/.prismup/bin/' to your PATH.
 ```
 
+Once `Prism` is installed, running `prismup` without any argument checks whether the
+latest installed version is the latest available version:
+
+```
+user@box $ prismup
+The latest installed Prism version 0.40.0 is not the latest available Prism version (0.41.0). Run 'prismup --upgrade' to install it.
+```
+
 ## 5. Updating Prism
 
 To always get and use the latest `Prism` release and set it as your current `Prism` compiler, just run `prismup --upgrade`.
@@ -57,10 +67,12 @@ Prism version 0.22.0 is already set as your current Prism compiler.
 
 ### 6.1. List all Prism versions available
 
-The versions released without a binary for your platform are marked as such.
+The versions released without a binary for your platform are marked as such. Prism
+versions prior to `0.40.0` written in Rust are considered legacy and are hidden by default; use
+`--allow-legacy` to include them ([See Prism release 0.40.0 details](https://github.com/sdiehl/prism/releases/tag/v0.40.0)).
 
 ```
-user@box $ prismup --versions-list
+user@box $ prismup --versions-list --allow-legacy
 Prism 0.22.0 (installed, current)
 Prism 0.21.0 (installed)
 Prism 0.20.0
@@ -113,6 +125,7 @@ Options:
   -c, --current-version           Print the current Prism version
   -u, --upgrade                   Install and set the latest Prism version
   -l, --versions-list             Show list of available Prism versions
+      --allow-legacy              Include legacy Prism versions prior to 0.40.0 in the versions list
   -i, --install-version <SEMVER>  Install Prism in the given version
   -s, --set-version <SEMVER>      Set the current Prism to the given version
   -r, --remove-version <SEMVER>   Remove the given Prism version

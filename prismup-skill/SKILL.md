@@ -45,6 +45,7 @@ Run `prismup` with at most **one** action at a time.
 | Print current Prism version   | `prismup --current-version`   |
 | Install and set latest Prism  | `prismup --upgrade`           |
 | List available Prism versions | `prismup --versions-list`     |
+| Include legacy versions (< 0.40.0) in the list | `prismup --versions-list --allow-legacy` |
 | Install a specific version    | `prismup --install-version X` |
 | Set the current version       | `prismup --set-version X`     |
 | Remove a version              | `prismup --remove-version X`  |
@@ -55,7 +56,10 @@ Run `prismup` with at most **one** action at a time.
 
 - `X` is a `SEMVER` such as `0.22.0`.
 - Running `prismup` with no arguments installs the latest Prism when none is
-  installed yet.
+  installed yet; when Prism is already installed, it reports whether the latest
+  installed version is the latest available version.
+- Prism versions prior to `0.40.0` are legacy and hidden from
+  `--versions-list` unless `--allow-legacy` is given.
 - `--refresh` and `--offline` are mutually exclusive, as are all actions.
 
 ## Common workflows
